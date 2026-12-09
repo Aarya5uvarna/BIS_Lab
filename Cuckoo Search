@@ -1,0 +1,51 @@
+import math
+import random
+ 
+random.seed(311)
+ 
+N_NESTS = 15
+ITERATIONS = 100
+PA = 0.25                    # fraction of nests abandoned each iteration
+LOW, HIGH = -5.0, 5.0
+BETA = 1.5
+ 
+ 
+def sphere(p):
+    return p[0] ** 2 + p[1] ** 2
+ 
+ 
+def clip(p):
+    return [min(max(v, LOW), HIGH) for v in p]
+ 
+ 
+def levy_step():
+    """Mantegna's algorithm for a Levy-distributed step."""
+    sigma = (math.gamma(1 + BETA) * math.sin(math.pi * BETA / 2)
+             / (math.gamma((1 + BETA) / 2) * BETA * 2 ** ((BETA - 1) / 2))) ** (1 / BETA)
+    u = random.gauss(0, sigma)
+    v = random.gauss(0, 1)
+    return u / abs(v) ** (1 / BETA)
+ 
+ 
+nests = [[random.uniform(LOW, HIGH), random.uniform(LOW, HIGH)] for _ in range(N_NESTS)]
+best = min(nests, key=sphere)[:]
+ 
+for it in range(1, ITERATIONS + 1):
+    for i in range(N_NESTS):
+        new = clip([nests[i][d] + 0.01 * levy_step() * (nests[i][d] - best[d])
+                    + 0.1 * levy_step() for d in range(2)])
+        j = random.randrange(N_NESTS)            # compare with a random nest
+        if sphere(new) < sphere(nests[j]):
+            nests[j] = new
+ 
+    nests.sort(key=sphere)                       # abandon the worst quarter
+    for k in range(N_NESTS - int(PA * N_NESTS), N_NESTS):
+        nests[k] = [random.uniform(LOW, HIGH), random.uniform(LOW, HIGH)]
+ 
+    if sphere(nests[0]) < sphere(best):
+        best = nests[0][:]
+    if it in (1, 50, 100):
+        print(f"Iteration {it:3d}: best fitness = {sphere(best):.10f}")
+ 
+print(f"Best nest    : ({best[0]:.6f}, {best[1]:.6f})")
+print(f"Best fitness : {sphere(best):.10f}")
