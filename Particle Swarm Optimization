@@ -1,0 +1,36 @@
+import random
+ 
+random.seed(311)
+ 
+N_PARTICLES = 10
+ITERATIONS = 100
+W = 0.7
+C1 = C2 = 1.5
+LOW, HIGH = 0.0, 10.0
+ 
+ 
+def fitness(x):
+    return -x ** 2 + 10 * x
+ 
+ 
+pos = [random.uniform(LOW, HIGH) for _ in range(N_PARTICLES)]
+vel = [random.uniform(-1, 1) for _ in range(N_PARTICLES)]
+pbest = pos[:]
+gbest = max(pos, key=fitness)
+ 
+for it in range(1, ITERATIONS + 1):
+    for i in range(N_PARTICLES):
+        r1, r2 = random.random(), random.random()
+        vel[i] = (W * vel[i]
+                  + C1 * r1 * (pbest[i] - pos[i])
+                  + C2 * r2 * (gbest - pos[i]))
+        pos[i] = min(max(pos[i] + vel[i], LOW), HIGH)
+        if fitness(pos[i]) > fitness(pbest[i]):
+            pbest[i] = pos[i]
+        if fitness(pos[i]) > fitness(gbest):
+            gbest = pos[i]
+    if it in (1, 50, 100):
+        print(f"Iteration {it:3d}: gbest fitness = {fitness(gbest):.8f}")
+ 
+print(f"Global best x       = {gbest:.6f}")
+print(f"Global best fitness = {fitness(gbest):.8f}")
