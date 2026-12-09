@@ -1,0 +1,62 @@
+import random
+from itertools import permutations
+ 
+random.seed(311)
+ 
+DIST = [
+    [0, 10, 15, 20],
+    [10, 0, 35, 25],
+    [15, 35, 0, 30],
+    [20, 25, 30, 0],
+]
+N = len(DIST)
+N_ANTS = 10
+ITERATIONS = 50
+ALPHA, BETA = 1, 2
+RHO = 0.5
+TAU0 = 0.1
+Q = 100
+ 
+ 
+def tour_length(tour):
+    return sum(DIST[tour[i]][tour[(i + 1) % N]] for i in range(N))
+ 
+ 
+def build_tour(tau):
+    start = random.randrange(N)
+    tour = [start]
+    while len(tour) < N:
+        here = tour[-1]
+        options = [c for c in range(N) if c not in tour]
+        weights = [(tau[here][c] ** ALPHA) * ((1 / DIST[here][c]) ** BETA)
+                   for c in options]
+        tour.append(random.choices(options, weights)[0])
+    return tour
+ 
+ 
+tau = [[TAU0] * N for _ in range(N)]
+best_tour, best_len = None, float("inf")
+ 
+for it in range(1, ITERATIONS + 1):
+    tours = [build_tour(tau) for _ in range(N_ANTS)]
+ 
+    for i in range(N):                       # evaporation
+        for j in range(N):
+            tau[i][j] *= (1 - RHO)
+ 
+    for t in tours:                          # deposit
+        length = tour_length(t)
+        for k in range(N):
+            a, b = t[k], t[(k + 1) % N]
+            tau[a][b] += Q / length
+            tau[b][a] += Q / length
+        if length < best_len:
+            best_tour, best_len = t[:], length
+ 
+# brute-force check (only 3! = 6 distinct tours for 4 cities)
+optimal = min(tour_length((0,) + p) for p in permutations(range(1, N)))
+ 
+route = " -> ".join(f"City {c + 1}" for c in best_tour + [best_tour[0]])
+print("Best tour  :", route)
+print("Tour length:", best_len, "km")
+print("Optimal (brute force):", optimal, "km")
