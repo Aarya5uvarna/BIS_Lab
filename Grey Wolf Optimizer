@@ -1,0 +1,41 @@
+import random
+ 
+random.seed(311)
+ 
+N_WOLVES = 10
+ITERATIONS = 100
+LOW, HIGH = -5.0, 5.0
+DIM = 2
+ 
+ 
+def sphere(p):
+    return sum(v * v for v in p)
+ 
+ 
+wolves = [[random.uniform(LOW, HIGH) for _ in range(DIM)] for _ in range(N_WOLVES)]
+ 
+for it in range(ITERATIONS):
+    ranked = sorted(wolves, key=sphere)
+    leaders = [ranked[0][:], ranked[1][:], ranked[2][:]]   # alpha, beta, delta
+    a = 2 - 2 * it / ITERATIONS                            # decreases 2 -> 0
+ 
+    new_wolves = []
+    for w in wolves:
+        pos = []
+        for d in range(DIM):
+            guided = []
+            for leader in leaders:
+                A = 2 * a * random.random() - a
+                C = 2 * random.random()
+                dist = abs(C * leader[d] - w[d])
+                guided.append(leader[d] - A * dist)
+            pos.append(min(max(sum(guided) / 3, LOW), HIGH))
+        new_wolves.append(pos)
+    wolves = new_wolves
+ 
+    if it + 1 in (1, 50, 100):
+        print(f"Iteration {it + 1:3d}: alpha fitness = {sphere(min(wolves, key=sphere)):.10f}")
+ 
+alpha = min(wolves, key=sphere)
+print(f"Best position: ({alpha[0]:.6f}, {alpha[1]:.6f})")
+print(f"Best fitness : {sphere(alpha):.10f}")
