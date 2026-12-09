@@ -1,0 +1,88 @@
+import random
+ 
+random.seed(311)
+ 
+FUNCS = ["+", "-", "*"]            # every function takes 2 arguments
+TERMS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+HEAD = 7
+TAIL = HEAD + 1                    # tail = head * (arity - 1) + 1
+GENE_LEN = HEAD + TAIL
+POP_SIZE = 30
+GENERATIONS = 100
+P_MUT = 0.12
+P_CROSS = 0.7
+ 
+ 
+def random_gene():
+    head = [random.choice(FUNCS + TERMS) for _ in range(HEAD)]
+    tail = [random.choice(TERMS) for _ in range(TAIL)]
+    return head + tail
+ 
+ 
+def express(gene):
+    """Read the gene level by level to build an expression tree, then evaluate it."""
+    nodes = [[s, []] for s in gene]
+    queue, nxt = [nodes[0]], 1
+    for node in queue:
+        if node[0] in FUNCS:
+            node[1] = [nodes[nxt], nodes[nxt + 1]]
+            queue.extend(node[1])
+            nxt += 2
+    return nodes[0]
+ 
+ 
+def to_text(node):
+    if not node[1]:
+        return node[0]
+    return f"({to_text(node[1][0])} {node[0]} {to_text(node[1][1])})"
+ 
+ 
+def evaluate(node):
+    if not node[1]:
+        return int(node[0])
+    a, b = evaluate(node[1][0]), evaluate(node[1][1])
+    return a + b if node[0] == "+" else a - b if node[0] == "-" else a * b
+ 
+ 
+def cost(gene):
+    return evaluate(express(gene)) ** 2        # f(x) = x^2
+ 
+ 
+def mutate(gene):
+    g = gene[:]
+    for i in range(GENE_LEN):
+        if random.random() < P_MUT:
+            g[i] = random.choice(FUNCS + TERMS) if i < HEAD else random.choice(TERMS)
+    return g
+ 
+ 
+def crossover(a, b):
+    if random.random() < P_CROSS:
+        cut = random.randint(1, GENE_LEN - 1)
+        return a[:cut] + b[cut:]
+    return a[:]
+ 
+ 
+def pick(pop):
+    x, y = random.sample(pop, 2)
+    return x if cost(x) < cost(y) else y
+ 
+ 
+population = [random_gene() for _ in range(POP_SIZE)]
+ 
+for gen in range(1, GENERATIONS + 1):
+    population.sort(key=cost)
+    if gen in (1, 50, 100):
+        print(f"Generation {gen:3d}: best f(x) = {cost(population[0])}")
+    nxt_gen = [population[0]]                  # elitism
+    while len(nxt_gen) < POP_SIZE:
+        nxt_gen.append(mutate(crossover(pick(population), pick(population))))
+    population = nxt_gen
+ 
+population.sort(key=cost)
+best = population[0]
+tree = express(best)
+print("Best gene      :", " ".join(best))
+print("Expression     :", to_text(tree))
+print("x (tree value) :", evaluate(tree))
+print("f(x) = x^2     :", cost(best))
